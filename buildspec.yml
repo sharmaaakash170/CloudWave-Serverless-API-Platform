@@ -13,6 +13,4 @@ phases:
   post_build:
     commands:
       - echo "Updating lambda function"
-      - aws lambda update-function-code \
-          --function-name demo-api-lambda \
-          --zip-file fileb://function.zip
+      - aws lambda update-function-code --function-name demo-api-lambda --zip-file fileb://function.zip
