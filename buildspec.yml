@@ -1,16 +1,18 @@
-version: 0.2 
+version: 0.2
 
-phases: 
-  install: 
-    runtime-versions: 
-      nodejs: 22
+phases:
+  install:
+    runtime-versions:
+      nodejs: 18
 
-  build: 
-    commands: 
+  build:
+    commands:
+      - echo "Zipping lambda code"
       - zip function.zip lambda/index.js
 
-  post_build: 
-    commands: 
+  post_build:
+    commands:
+      - echo "Updating lambda function"
       - aws lambda update-function-code \
-        --function-name demo-api-lambda \
-        --zip-file fileb://funtion.zip
+          --function-name demo-api-lambda \
+          --zip-file fileb://function.zip
