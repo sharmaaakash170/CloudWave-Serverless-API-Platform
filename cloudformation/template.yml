@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Resources:
+    LambdaExecutionRole: 
+        Type: AWS::IAM::Role
+        Properties:
+            AssumeRolePolicyDocument: 
+                Version: "2012-10-17"
+                Statement: 
+                  - Effect: Allow 
+                    Principal: 
+                      Service: lambda.amazonaws.com
+                    Action: sts:AssumeRole
+            Policies: 
+              - PolicyName: LambdaPolicy
+                PolicyDocument: 
+                  Version: "2012-10-17"
+                  Statement: 
+                    - Effect: Allow 
+                      Action: 
+                        - logs:*
+                      Resource: "*"
+                    - Effect: Allow 
+                      Action: 
+                        - secretsmanager:GetSecretValue
+                      Resource: "*" 
+
+    DemoLambda:
+      Type: AWS::Lambda::Function
+      Properties:
+          FunctionName: demo-api-lambda 
+          Runtime: nodejs22.x 
+          Handler: index.handler
+          Role: !GetAtt LambdaExecutionRole.Arn
+          Code: 
+            ZipFile: |
+              exports.handler = async () => {
+                return {
+                  statusCode: 200, 
+                  body: "hello from inline lambda"
+                };
+              };
+      
+Outputs:
+    LambdaName: 
+      Value: !Ref DemoLambda
