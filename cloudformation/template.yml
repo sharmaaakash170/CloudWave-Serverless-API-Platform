@@ -1,46 +1,85 @@
 AWSTemplateFormatVersion: "2010-09-09"
 
 Resources:
-    LambdaExecutionRole: 
-        Type: AWS::IAM::Role
-        Properties:
-            AssumeRolePolicyDocument: 
-                Version: "2012-10-17"
-                Statement: 
-                  - Effect: Allow 
-                    Principal: 
-                      Service: lambda.amazonaws.com
-                    Action: sts:AssumeRole
-            Policies: 
-              - PolicyName: LambdaPolicy
-                PolicyDocument: 
-                  Version: "2012-10-17"
-                  Statement: 
-                    - Effect: Allow 
-                      Action: 
-                        - logs:*
-                      Resource: "*"
-                    - Effect: Allow 
-                      Action: 
-                        - secretsmanager:GetSecretValue
-                      Resource: "*" 
 
-    DemoLambda:
-      Type: AWS::Lambda::Function
-      Properties:
-          FunctionName: demo-api-lambda 
-          Runtime: nodejs22.x 
-          Handler: index.handler
-          Role: !GetAtt LambdaExecutionRole.Arn
-          Code: 
-            ZipFile: |
-              exports.handler = async () => {
-                return {
-                  statusCode: 200, 
-                  body: "hello from inline lambda"
-                };
-              };
-      
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: LambdaPolicy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: logs:*
+                Resource: "*"
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: "*"
+
+  DemoLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: demo-api-lambda
+      Runtime: nodejs18.x
+      Handler: index.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        ZipFile: |
+          exports.handler = async () => {
+            return {
+              statusCode: 200,
+              body: "hello from inline lambda"
+            };
+          };
+
+  ApiGateway:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: demo-api
+
+  ApiResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      ParentId: !GetAtt ApiGateway.RootResourceId
+      PathPart: health
+      RestApiId: !Ref ApiGateway
+
+  ApiMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiGateway
+      ResourceId: !Ref ApiResource
+      HttpMethod: GET
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${DemoLambda.Arn}/invocations
+
+  LambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref DemoLambda
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiGateway}/*/*
+
+  ApiDeployment:
+    Type: AWS::ApiGateway::Deployment
+    DependsOn: ApiMethod
+    Properties:
+      RestApiId: !Ref ApiGateway
+      StageName: dev
+
 Outputs:
-    LambdaName: 
-      Value: !Ref DemoLambda
+  ApiUrl:
+    Value: !Sub https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/dev/health
