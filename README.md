@@ -19,12 +19,10 @@ The API exposes multiple endpoints backed by independent Lambda functions.
 - Lambda executes business logic
 - Response is returned to client
 
-## API Endpoints
+## API Endpoint
 | Endpoint | Method | Description |
 |--------|--------|-------------|
 | /health | GET | Health check |
-| /hello  | GET | Hello message |
-| /time   | GET | Current server time |
 
 ## Deploy Infrastructure
 ```bash
@@ -39,8 +37,6 @@ aws cloudformation describe-stacks   --stack-name demo-api-stack   --region us-e
 ## Test API
 ```bash
 curl https://<api-id>.execute-api.us-east-1.amazonaws.com/dev/health
-curl https://<api-id>.execute-api.us-east-1.amazonaws.com/dev/hello
-curl https://<api-id>.execute-api.us-east-1.amazonaws.com/dev/time
 ```
 
 ## Delete Infrastructure (Clean-up)
